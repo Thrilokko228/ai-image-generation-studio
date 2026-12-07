@@ -1366,8 +1366,8 @@ def launch_app() -> None:
     """Create and launch the Gradio application cleanly across Gradio 5 & 6."""
     demo, _ = create_app()
     launch_kwargs: dict[str, Any] = {
-        "server_name": os.getenv("GRADIO_SERVER_NAME", "0.0.0.0"),
-        "server_port": int(os.getenv("GRADIO_SERVER_PORT", "7860")),
+        "server_name": os.getenv("GRADIO_SERVER_NAME") or "0.0.0.0",
+        "server_port": int(os.getenv("GRADIO_SERVER_PORT") or "7860"),
     }
     blocks_sig = inspect.signature(gr.Blocks.__init__)
     if "theme" not in blocks_sig.parameters:
