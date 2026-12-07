@@ -16,8 +16,8 @@ from pathlib import Path
 from typing import Any, Iterator
 
 DEFAULT_SETTINGS: dict[str, str] = {
-    "image_model": os.getenv("GEMINI_IMAGE_MODEL", "gemini-2.5-flash-image"),
-    "text_model": os.getenv("GEMINI_TEXT_MODEL", "gemini-2.5-flash"),
+    "image_model": os.getenv("GEMINI_IMAGE_MODEL", "gemini-nano-banana-2.1"),
+    "text_model": os.getenv("GEMINI_TEXT_MODEL", "gemini-3.5-flash-lite"),
     "default_aspect_ratio": "1:1",
     "output_format": "PNG",
     "auto_enhance": "false",

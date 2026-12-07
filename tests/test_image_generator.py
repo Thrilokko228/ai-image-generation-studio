@@ -36,7 +36,7 @@ class _StubGemini:
             "composition_and_lighting": "balanced",
             "camera_and_environment": "studio",
             "preserved_subject_note": "ok",
-            "model": "gemini-2.5-flash",
+            "model": "gemini-3.5-flash-lite",
         }
 
     def generate_images(self, *, prompt: str, model_name: str, aspect_ratio: str = "1:1", num_variations: int = 1) -> dict[str, Any]:

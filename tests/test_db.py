@@ -75,9 +75,9 @@ def test_styles_combinations_and_settings(tmp_path: Path) -> None:
     assert len(combos) == 1
     assert combos[0]["style_ids"] == ["s1", "s2"]
 
-    db.update_settings({"image_model": "gemini-3-pro-image", "output_format": "WEBP"})
+    db.update_settings({"image_model": "gemini-3.1-flash-lite-image", "output_format": "WEBP"})
     settings = db.get_all_settings()
-    assert settings["image_model"] == "gemini-3-pro-image"
+    assert settings["image_model"] == "gemini-3.1-flash-lite-image"
     assert settings["output_format"] == "WEBP"
 
     stats = db.get_dashboard_stats()

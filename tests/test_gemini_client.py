@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
-import base64
 from types import SimpleNamespace
 
 import pytest
 
-from services.gemini_client import GeminiAPIError, GeminiClientService
+from services.gemini_client import (
+    DEFAULT_IMAGE_MODELS,
+    DEFAULT_TEXT_MODELS,
+    GeminiAPIError,
+    GeminiClientService,
+)
 
 
 class _FakeModelsAPI:
@@ -17,15 +21,17 @@ class _FakeModelsAPI:
 
     def list(self):
         return [
-            SimpleNamespace(name="models/gemini-2.5-flash-image", supported_actions=["generateContent"]),
-            SimpleNamespace(name="models/gemini-2.5-flash", supported_actions=["generateContent"]),
-            SimpleNamespace(name="models/imagen-3.0-generate-002", supported_actions=["predict"]),
+            SimpleNamespace(name="models/gemini-nano-banana-2.1", supported_actions=["generateContent"]),
+            SimpleNamespace(name="models/gemini-3.1-flash-lite-image", supported_actions=["generateContent"]),
+            SimpleNamespace(name="models/gemini-3.5-flash-lite", supported_actions=["generateContent"]),
         ]
 
     def generate_content(self, **kwargs):
         self.calls.append(kwargs)
         if self.mode == "error":
-            raise RuntimeError("Quota exceeded (429)")
+            err = RuntimeError("Quota exceeded (429): Image generation requires Paid Tier billing.")
+            err.status_code = 429  # type: ignore[attr-defined]
+            raise err
         if self.mode == "text_only":
             return SimpleNamespace(
                 candidates=[
@@ -49,16 +55,6 @@ class _FakeModelsAPI:
             ]
         )
 
-    def generate_images(self, **kwargs):
-        self.calls.append(kwargs)
-        if self.mode == "error":
-            raise RuntimeError("Imagen backend failure")
-        return SimpleNamespace(
-            generated_images=[
-                SimpleNamespace(image=SimpleNamespace(image_bytes=b"\x89PNG\r\n\x1a\nimagen"))
-            ]
-        )
-
 
 class _FakeTypes:
     class ImageConfig:
@@ -69,16 +65,19 @@ class _FakeTypes:
         def __init__(self, **kwargs):
             self.kwargs = kwargs
 
-    class GenerateImagesConfig:
-        def __init__(self, **kwargs):
-            self.kwargs = kwargs
-
 
 def _patch_client(monkeypatch: pytest.MonkeyPatch, svc: GeminiClientService, mode: str = "gemini_image") -> _FakeModelsAPI:
     fake_models = _FakeModelsAPI(mode=mode)
     fake_client = SimpleNamespace(models=fake_models)
     monkeypatch.setattr(svc, "_create_client", lambda: (fake_client, _FakeTypes))
     return fake_models
+
+
+def test_default_model_lists() -> None:
+    assert DEFAULT_IMAGE_MODELS[0] == "gemini-nano-banana-2.1"
+    assert "gemini-3.1-flash-lite-image" in DEFAULT_IMAGE_MODELS
+    assert "gemini-2.5-flash-image" in DEFAULT_IMAGE_MODELS
+    assert DEFAULT_TEXT_MODELS == ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-hydrogen"]
 
 
 def test_missing_api_key_raises(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -93,31 +92,24 @@ def test_connection_and_model_discovery(monkeypatch: pytest.MonkeyPatch) -> None
     _patch_client(monkeypatch, svc)
     res = svc.test_connection()
     assert res["connected"] is True
-    assert "gemini-2.5-flash-image" in res["image_models"]
-    assert "imagen-3.0-generate-002" in res["image_models"]
-    assert "gemini-2.5-flash" in res["text_models"]
+    assert "gemini-nano-banana-2.1" in res["image_models"]
+    assert "gemini-3.1-flash-lite-image" in res["image_models"]
+    assert "gemini-3.5-flash-lite" in res["text_models"]
 
 
-def test_generate_images_gemini_and_imagen(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_generate_images_gemini_multimodal(monkeypatch: pytest.MonkeyPatch) -> None:
     svc = GeminiClientService(api_key="test-key")
     fake_models = _patch_client(monkeypatch, svc, mode="gemini_image")
 
     out = svc.generate_images(
         prompt="A cyberpunk fox",
-        model_name="gemini-2.5-flash-image",
+        model_name="gemini-nano-banana-2.1",
         aspect_ratio="16:9",
         num_variations=2,
     )
     assert len(out["images"]) == 2
     assert len(fake_models.calls) == 2
-
-    out_img = svc.generate_images(
-        prompt="A serene lake",
-        model_name="imagen-3.0-generate-002",
-        aspect_ratio="4:3",
-        num_variations=1,
-    )
-    assert len(out_img["images"]) == 1
+    assert fake_models.calls[0]["config"].kwargs["response_modalities"] == ["IMAGE"]
 
 
 def test_generate_images_error_and_validation(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -125,17 +117,17 @@ def test_generate_images_error_and_validation(monkeypatch: pytest.MonkeyPatch) -
     _patch_client(monkeypatch, svc, mode="text_only")
 
     with pytest.raises(GeminiAPIError, match="Prompt cannot be empty"):
-        svc.generate_images(prompt="   ", model_name="gemini-2.5-flash-image")
+        svc.generate_images(prompt="   ", model_name="gemini-nano-banana-2.1")
 
     with pytest.raises(GeminiAPIError, match="Unsupported aspect ratio"):
-        svc.generate_images(prompt="Cat", model_name="gemini-2.5-flash-image", aspect_ratio="21:9")
+        svc.generate_images(prompt="Cat", model_name="gemini-nano-banana-2.1", aspect_ratio="21:9")
 
     with pytest.raises(GeminiAPIError, match="Cannot generate"):
-        svc.generate_images(prompt="Cat", model_name="gemini-2.5-flash-image")
+        svc.generate_images(prompt="Cat", model_name="gemini-nano-banana-2.1")
 
     _patch_client(monkeypatch, svc, mode="error")
-    with pytest.raises(GeminiAPIError, match="Quota exceeded"):
-        svc.generate_images(prompt="Cat", model_name="gemini-2.5-flash-image")
+    with pytest.raises(GeminiAPIError, match="status_code=429"):
+        svc.generate_images(prompt="Cat", model_name="gemini-nano-banana-2.1")
 
 
 def test_enhance_prompt_json_parsing(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -41,7 +41,7 @@ class _StubGemini:
             "composition_and_lighting": "golden hour rim light",
             "camera_and_environment": "50mm lens",
             "preserved_subject_note": "Preserved original subject.",
-            "model": model_name or "gemini-2.5-flash",
+            "model": model_name or "gemini-3.5-flash-lite",
         }
 
 

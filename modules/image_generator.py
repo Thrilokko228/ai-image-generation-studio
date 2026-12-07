@@ -65,7 +65,7 @@ class ImageGeneratorModule:
         if not cleaned:
             raise GeminiAPIError("Please enter a text prompt before generating images.")
 
-        chosen_model = (image_model or self.db.get_setting("image_model", "gemini-2.5-flash-image")).strip()
+        chosen_model = (image_model or self.db.get_setting("image_model", "gemini-nano-banana-2.1")).strip()
         chosen_format = (output_format or self.db.get_setting("output_format", "PNG")).strip().upper()
         styles_list = list(style_names or [])
 

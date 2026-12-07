@@ -20,7 +20,7 @@ An independent, production-ready AI Image Generation Studio built with **Python 
 ## Features
 
 - **Text-to-Image Generation**
-  - Generate images using configurable Gemini image-capable models (`gemini-2.5-flash-image`, `gemini-3.1-flash-image`, `gemini-3-pro-image`, `imagen-3.0-generate-002`, etc.).
+  - Generate images using configurable Gemini image-capable models (`gemini-nano-banana-2.1`, `gemini-3.1-flash-lite-image`, `gemini-2.5-flash-image`) via `generateContent` with `response_modalities=["IMAGE"]`. *(Note: Google AI Studio requires a Paid Tier / billing enabled for image generation, while text/prompt enhancement works on the Free Tier.)*
   - Supports **5 aspect ratios**: `1:1`, `16:9`, `9:16`, `4:3`, and `3:4`.
   - Generate **1 to 4 variations**, **Regenerate**, download in **PNG / JPEG / WEBP**, and mark **Favorites**.
   - Graceful API error handling — never fabricates placeholder images on failure.

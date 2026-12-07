@@ -212,6 +212,9 @@ def create_app(services: StudioServices | None = None) -> tuple[gr.Blocks, Studi
             # 2. IMAGE GENERATOR
             # ==============================================================
             with gr.Tab("Image Generator", id="tab_generator"):
+                gr.Markdown(
+                    "> **Billing Tier Note:** Google AI Studio requires a **Paid Tier** (billing enabled) for image generation (`gemini-nano-banana-2.1` / `gemini-3.1-flash-lite-image`), while text & prompt enhancement tools (`gemini-3.5-flash-lite`) work on the **Free Tier**."
+                )
                 with gr.Row():
                     with gr.Column(scale=5):
                         gen_prompt = gr.Textbox(
@@ -252,7 +255,7 @@ def create_app(services: StudioServices | None = None) -> tuple[gr.Blocks, Studi
                         with gr.Row():
                             gen_model = gr.Dropdown(
                                 choices=DEFAULT_IMAGE_MODELS,
-                                value=initial_settings.get("image_model", "gemini-2.5-flash-image"),
+                                value=initial_settings.get("image_model", "gemini-nano-banana-2.1"),
                                 allow_custom_value=True,
                                 label="Gemini Image Model",
                             )
@@ -262,6 +265,7 @@ def create_app(services: StudioServices | None = None) -> tuple[gr.Blocks, Studi
                             )
                         with gr.Row():
                             gen_btn = gr.Button("Generate Images", variant="primary")
+                            gen_fill_sample_btn = gr.Button("Fill Sample Data")
                             gen_regen_btn = gr.Button("Regenerate")
                             gen_var_btn = gr.Button("Generate 3 Variations")
                             gen_inline_enhance_btn = gr.Button("Enhance Prompt Only")
@@ -360,7 +364,9 @@ def create_app(services: StudioServices | None = None) -> tuple[gr.Blocks, Studi
                         cs_tags = gr.Textbox(label="Tags (comma-separated)", placeholder="glowing, ink, botanical")
                         cs_primary = gr.Textbox(label="Primary Swatch Hex", value="#06B6D4")
                         cs_accent = gr.Textbox(label="Accent Swatch Hex", value="#8B5CF6")
-                    cs_create_btn = gr.Button("Create Custom Style", variant="primary")
+                    with gr.Row():
+                        cs_create_btn = gr.Button("Create Custom Style", variant="primary")
+                        cs_fill_sample_btn = gr.Button("Fill Sample Data")
 
             # ==============================================================
             # 4. PROMPT ENHANCER
@@ -387,6 +393,7 @@ def create_app(services: StudioServices | None = None) -> tuple[gr.Blocks, Studi
                             )
                         with gr.Row():
                             enh_run_btn = gr.Button("Enhance Prompt with Gemini", variant="primary")
+                            enh_fill_sample_btn = gr.Button("Fill Sample Data")
                             enh_send_btn = gr.Button("Send Enhanced Prompt to Generator")
                         enh_status = gr.Markdown("Enter a base prompt and click **Enhance Prompt with Gemini**.")
 
@@ -503,13 +510,13 @@ def create_app(services: StudioServices | None = None) -> tuple[gr.Blocks, Studi
                 with gr.Row():
                     set_image_model = gr.Dropdown(
                         choices=DEFAULT_IMAGE_MODELS,
-                        value=initial_settings.get("image_model", "gemini-2.5-flash-image"),
+                        value=initial_settings.get("image_model", "gemini-nano-banana-2.1"),
                         allow_custom_value=True,
                         label="Default Gemini Image Model",
                     )
                     set_text_model = gr.Dropdown(
                         choices=DEFAULT_TEXT_MODELS,
-                        value=initial_settings.get("text_model", "gemini-2.5-flash"),
+                        value=initial_settings.get("text_model", "gemini-3.5-flash-lite"),
                         allow_custom_value=True,
                         label="Default Gemini Text Enhancement Model",
                     )
@@ -738,6 +745,17 @@ def create_app(services: StudioServices | None = None) -> tuple[gr.Blocks, Studi
             _inline_enhance,
             inputs=[gen_prompt, gen_styles],
             outputs=[gen_prompt, gen_status],
+        )
+
+        gen_fill_sample_btn.click(
+            lambda: (
+                "A glowing bioluminescent treehouse library suspended in a misty alpine forest at twilight",
+                "blurry, watermark, low contrast, distorted text",
+                "16:9",
+                ["Fantasy Art", "Cinematic"],
+                "Sample image generation data loaded.",
+            ),
+            outputs=[gen_prompt, gen_negative, gen_aspect_ratio, gen_styles, gen_status],
         )
 
         def _on_gen_gallery_select(records: list[dict[str, Any]], evt: gr.SelectData):
@@ -1013,6 +1031,20 @@ def create_app(services: StudioServices | None = None) -> tuple[gr.Blocks, Studi
             ],
         )
 
+        cs_fill_sample_btn.click(
+            lambda: (
+                "Bioluminescent Cyan Ink",
+                "Creative & Experimental",
+                "Luminous cyan ink washes with fine botanical linework over dark paper.",
+                "bioluminescent cyan ink washes, glowing botanical veins, deep obsidian textured paper",
+                "glowing, ink, botanical, cyan",
+                "#06B6D4",
+                "#8B5CF6",
+                "Sample custom style fields filled.",
+            ),
+            outputs=[cs_name, cs_category, cs_desc, cs_modifier, cs_tags, cs_primary, cs_accent, style_action_status],
+        )
+
         # --- Prompt Enhancer events ---
         def _run_prompt_enhancer(prompt: str, styles: list[str], focus: str):
             try:
@@ -1050,6 +1082,16 @@ def create_app(services: StudioServices | None = None) -> tuple[gr.Blocks, Studi
                 enh_camera_md,
                 enh_status,
             ],
+        )
+
+        enh_fill_sample_btn.click(
+            lambda: (
+                "A weathered coastal lighthouse standing on jagged basalt cliffs during a dramatic Atlantic storm",
+                ["Cinematic", "Moody Aesthetic"],
+                "Cinematic & Lighting",
+                "Sample prompt enhancer data loaded.",
+            ),
+            outputs=[enh_input, enh_styles, enh_focus, enh_status],
         )
 
         def _send_enhanced_to_generator(enhanced_text: str, original_text: str, styles: list[str]):

@@ -45,7 +45,7 @@ class PromptEnhancerModule:
                 names = ", ".join(s["name"] for s in resolved)
                 style_context = f"{names} ({combined})"
 
-        target_model = model_name or self.db.get_setting("text_model", "gemini-2.5-flash")
+        target_model = model_name or self.db.get_setting("text_model", "gemini-3.5-flash-lite")
         return self.gemini.enhance_prompt(
             original_prompt=original_prompt,
             style_context=style_context,

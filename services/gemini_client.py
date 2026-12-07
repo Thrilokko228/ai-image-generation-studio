@@ -18,19 +18,26 @@ from typing import Any
 SUPPORTED_ASPECT_RATIOS: tuple[str, ...] = ("1:1", "16:9", "9:16", "4:3", "3:4")
 
 DEFAULT_IMAGE_MODELS: list[str] = [
-    "gemini-2.5-flash-image",
-    "gemini-3.1-flash-image",
-    "gemini-3-pro-image",
+    "gemini-nano-banana-2.1",
     "gemini-3.1-flash-lite-image",
-    "gemini-2.0-flash-exp-image-generation",
-    "imagen-3.0-generate-002",
+    "gemini-2.5-flash-image",
 ]
 
 DEFAULT_TEXT_MODELS: list[str] = [
-    "gemini-2.5-flash",
-    "gemini-2.5-pro",
-    "gemini-2.5-flash-lite",
+    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
+    "gemini-4-hydrogen",
 ]
+
+
+def format_api_error(exc: Exception) -> str:
+    """Extract full diagnostic details from Google Gen AI SDK / HTTP exceptions."""
+    parts = [f"{type(exc).__name__}: {exc}"]
+    for attr in ("status_code", "code", "status", "details", "response_json"):
+        val = getattr(exc, attr, None)
+        if val is not None:
+            parts.append(f"{attr}={val}")
+    return " | ".join(parts)
 
 
 class GeminiAPIError(Exception):
@@ -111,7 +118,7 @@ class GeminiClientService:
                 actions_lower = {str(a).lower() for a in actions}
                 name_lower = short_name.lower()
 
-                if "image" in name_lower or "imagen" in name_lower or "predict" in actions_lower:
+                if "image" in name_lower or "nano-banana" in name_lower or "imagen" in name_lower or "predict" in actions_lower:
                     image_models.append(short_name)
                 elif (
                     "gemini" in name_lower
@@ -123,7 +130,7 @@ class GeminiClientService:
         except GeminiAPIError:
             raise
         except Exception as exc:
-            raise GeminiAPIError(f"Failed to list Gemini models: {exc}") from exc
+            raise GeminiAPIError(f"Failed to list Gemini models: {format_api_error(exc)}") from exc
 
         return {
             "image_models": sorted(set(image_models)),
@@ -165,11 +172,8 @@ class GeminiClientService:
             )
 
         count = max(1, min(4, int(num_variations)))
-        model = _normalize_model_name(model_name or os.getenv("GEMINI_IMAGE_MODEL", "gemini-2.5-flash-image"))
+        model = _normalize_model_name(model_name or os.getenv("GEMINI_IMAGE_MODEL", "gemini-nano-banana-2.1"))
         client, types = self._create_client()
-
-        if "imagen" in model.lower():
-            return self._generate_with_imagen(client, types, model, cleaned_prompt, aspect_ratio, count)
         return self._generate_with_gemini_multimodal(client, types, model, cleaned_prompt, aspect_ratio, count)
 
     def _generate_with_imagen(
@@ -268,8 +272,9 @@ class GeminiClientService:
                 last_error = str(exc)
                 warnings.append(f"Variation {idx + 1}: {exc}")
             except Exception as exc:
-                last_error = str(exc)
-                warnings.append(f"Variation {idx + 1}: {exc}")
+                detail = format_api_error(exc)
+                last_error = detail
+                warnings.append(f"Variation {idx + 1}: {detail}")
 
         if not images_bytes:
             raise GeminiAPIError(
@@ -317,7 +322,7 @@ class GeminiClientService:
         if not cleaned:
             raise GeminiAPIError("Please enter a prompt to enhance.")
 
-        model = _normalize_model_name(model_name or os.getenv("GEMINI_TEXT_MODEL", "gemini-2.5-flash"))
+        model = _normalize_model_name(model_name or os.getenv("GEMINI_TEXT_MODEL", "gemini-3.5-flash-lite"))
         client, types = self._create_client()
 
         system_instruction = (
@@ -352,7 +357,7 @@ class GeminiClientService:
         except GeminiAPIError:
             raise
         except Exception as exc:
-            raise GeminiAPIError(f"Prompt enhancement failed ({model}): {exc}") from exc
+            raise GeminiAPIError(f"Prompt enhancement failed ({model}): {format_api_error(exc)}") from exc
 
         enhanced = str(parsed.get("enhanced_prompt", "")).strip()
         if not enhanced:
