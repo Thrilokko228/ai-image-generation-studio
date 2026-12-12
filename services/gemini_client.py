@@ -21,6 +21,7 @@ DEFAULT_IMAGE_MODELS: list[str] = [
     "gemini-nano-banana-2.1",
     "gemini-3.1-flash-lite-image",
     "gemini-2.5-flash-image",
+    "pollinations-classic",
 ]
 
 DEFAULT_TEXT_MODELS: list[str] = [
