@@ -510,7 +510,7 @@ def create_app(services: StudioServices | None = None) -> tuple[gr.Blocks, Studi
                 with gr.Row():
                     set_image_model = gr.Dropdown(
                         choices=DEFAULT_IMAGE_MODELS,
-                        value=initial_settings.get("image_model", "gemini-nano-banana-2.1"),
+                        value=initial_settings.get("image_model", "pollinations-classic"),
                         allow_custom_value=True,
                         label="Default Gemini Image Model",
                     )
