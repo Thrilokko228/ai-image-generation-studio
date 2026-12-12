@@ -161,7 +161,7 @@ def create_app(services: StudioServices | None = None) -> tuple[gr.Blocks, Studi
             """
             <div class="studio-header">
                 <h1>AI Image Generation Studio</h1>
-                <p>Powered by Google Gemini API &bull; 155+ Curated Styles &bull; Intelligent Prompt Enhancement &bull; Local &amp; HF Persistent SQLite Gallery</p>
+                <p>Free Pollinations Image Generation &bull; Gemini Prompt Enhancement &bull; 155+ Curated Styles &bull; Intelligent Prompt Enhancement &bull; Local &amp; HF Persistent SQLite Gallery</p>
             </div>
             """
         )
@@ -255,7 +255,7 @@ def create_app(services: StudioServices | None = None) -> tuple[gr.Blocks, Studi
                         with gr.Row():
                             gen_model = gr.Dropdown(
                                 choices=DEFAULT_IMAGE_MODELS,
-                                value=initial_settings.get("image_model", "gemini-nano-banana-2.1"),
+                                value=initial_settings.get("image_model", "pollinations-classic"),
                                 allow_custom_value=True,
                                 label="Gemini Image Model",
                             )
