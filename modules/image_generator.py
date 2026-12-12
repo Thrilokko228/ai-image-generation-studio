@@ -106,12 +106,30 @@ class ImageGeneratorModule:
                     num_variations=num_variations,
                 )
             else:
-                api_result = self.gemini.generate_images(
-                    prompt=final_prompt,
-                    model_name=chosen_model,
-                    aspect_ratio=aspect_ratio,
-                    num_variations=num_variations,
-                )
+                try:
+                    api_result = self.gemini.generate_images(
+                        prompt=final_prompt,
+                        model_name=chosen_model,
+                        aspect_ratio=aspect_ratio,
+                        num_variations=num_variations,
+                    )
+                except GeminiAPIError as gemini_exc:
+                    # A zero-allocation Gemini image quota cannot be fixed by retrying.
+                    # Fall back only for this explicit quota condition, never for arbitrary
+                    # model errors, so user-selected providers are not silently replaced.
+                    detail = str(gemini_exc).lower()
+                    if "resource_exhausted" not in detail or "limit: 0" not in detail:
+                        raise
+                    api_result = self.pollinations.generate_images(
+                        prompt=final_prompt,
+                        aspect_ratio=aspect_ratio,
+                        num_variations=num_variations,
+                    )
+                    api_result.setdefault("warnings", []).insert(
+                        0,
+                        "Gemini reported zero available image quota. This image was generated "
+                        "with the free Pollinations Classic provider instead.",
+                    )
         except GeminiAPIError as exc:
             self.db.add_generation(
                 prompt=cleaned,
