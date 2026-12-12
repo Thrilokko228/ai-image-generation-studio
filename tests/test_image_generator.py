@@ -53,6 +53,7 @@ class _StubGemini:
 def test_generate_variations_and_regenerate(tmp_path: Path) -> None:
     db = DatabaseManager(db_path=tmp_path / "studio.db", storage_dir=tmp_path)
     img_svc = ImageService(images_dir=db.images_dir, previews_dir=tmp_path / "previews")
+    db.update_settings({"image_model": "gemini-nano-banana-2.1"})
     explorer = StyleExplorerModule(db, img_svc)
     stub = _StubGemini(should_fail=False)
     enhancer = PromptEnhancerModule(db, stub, explorer)  # type: ignore[arg-type]
@@ -80,6 +81,7 @@ def test_generate_variations_and_regenerate(tmp_path: Path) -> None:
 def test_failed_generation_logs_failure_without_fake_images(tmp_path: Path) -> None:
     db = DatabaseManager(db_path=tmp_path / "studio.db", storage_dir=tmp_path)
     img_svc = ImageService(images_dir=db.images_dir, previews_dir=tmp_path / "previews")
+    db.update_settings({"image_model": "gemini-nano-banana-2.1"})
     explorer = StyleExplorerModule(db, img_svc)
     stub = _StubGemini(should_fail=True)
     enhancer = PromptEnhancerModule(db, stub, explorer)  # type: ignore[arg-type]
