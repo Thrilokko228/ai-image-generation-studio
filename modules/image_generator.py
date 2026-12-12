@@ -11,6 +11,7 @@ from modules.prompt_enhancer import PromptEnhancerModule
 from modules.style_explorer import StyleExplorerModule
 from services.gemini_client import GeminiAPIError, GeminiClientService
 from services.image_service import ImageService
+from services.pollinations_classic import PollinationsClassicClient
 
 
 class ImageGeneratorModule:
@@ -26,6 +27,7 @@ class ImageGeneratorModule:
     ) -> None:
         self.db = db
         self.gemini = gemini
+        self.pollinations = PollinationsClassicClient()
         self.image_service = image_service
         self.style_explorer = style_explorer
         self.prompt_enhancer = prompt_enhancer
@@ -65,7 +67,7 @@ class ImageGeneratorModule:
         if not cleaned:
             raise GeminiAPIError("Please enter a text prompt before generating images.")
 
-        chosen_model = (image_model or self.db.get_setting("image_model", "gemini-nano-banana-2.1")).strip()
+        chosen_model = (image_model or self.db.get_setting("image_model", "pollinations-classic")).strip()
         chosen_format = (output_format or self.db.get_setting("output_format", "PNG")).strip().upper()
         styles_list = list(style_names or [])
 
@@ -97,12 +99,19 @@ class ImageGeneratorModule:
             self.db.set_selected_styles(resolved_ids)
 
         try:
-            api_result = self.gemini.generate_images(
-                prompt=final_prompt,
-                model_name=chosen_model,
-                aspect_ratio=aspect_ratio,
-                num_variations=num_variations,
-            )
+            if chosen_model == "pollinations-classic":
+                api_result = self.pollinations.generate_images(
+                    prompt=final_prompt,
+                    aspect_ratio=aspect_ratio,
+                    num_variations=num_variations,
+                )
+            else:
+                api_result = self.gemini.generate_images(
+                    prompt=final_prompt,
+                    model_name=chosen_model,
+                    aspect_ratio=aspect_ratio,
+                    num_variations=num_variations,
+                )
         except GeminiAPIError as exc:
             self.db.add_generation(
                 prompt=cleaned,
