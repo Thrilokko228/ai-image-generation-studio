@@ -199,3 +199,12 @@ git push hf main
 - **Model not found / unsupported image generation**: Open **Settings → Test Gemini API & Discover Image Models** to inspect models enabled for your key and update `Default Gemini Image Model`.
 - **Quota / Rate Limit (429)**: Reduce variations count from 3–4 to 1, or switch to a lighter image model such as `gemini-2.5-flash-image` or `gemini-3.1-flash-lite-image`.
 - **Gradio theme/CSS errors**: Ensure `gradio>=6.0.0,<7.0.0` is installed (`app.py` automatically detects Gradio 5 vs. Gradio 6 `Blocks`/`launch` signatures).
+
+
+## Free image generation (no Google billing required)
+
+The default image-generation provider is **Pollinations Classic**. It requires no API key or signup and is rate-limited by the provider (currently one image request per IP at least 45 seconds apart). Classic outputs are JPEG and include a small Pollinations logo. The provider is best-effort and has no uptime guarantee, so generation can occasionally be unavailable.
+
+Google Gemini image models remain available as optional paid/billing-enabled choices. Gemini prompt enhancement remains a separate feature and still uses your Gemini API key. The studio does not silently switch to a paid provider, and it never creates fake placeholder images when a provider fails.
+
+Select **pollinations-classic** in Settings for free generation. For one-click use on a fresh installation, it is also the default model.
