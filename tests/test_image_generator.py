@@ -95,3 +95,34 @@ def test_failed_generation_logs_failure_without_fake_images(tmp_path: Path) -> N
     assert failed_rows[0]["file_path"] == ""
     assert "Simulated API outage" in failed_rows[0]["error_message"]
     assert db.list_generations(status="success") == []
+
+
+def test_zero_gemini_image_quota_falls_back_to_free_provider(tmp_path: Path) -> None:
+    db = DatabaseManager(db_path=tmp_path / "studio.db", storage_dir=tmp_path)
+    img_svc = ImageService(images_dir=db.images_dir, previews_dir=tmp_path / "previews")
+    explorer = StyleExplorerModule(db, img_svc)
+    stub = _StubGemini(should_fail=False)
+
+    def zero_quota(**kwargs: Any) -> dict[str, Any]:
+        raise GeminiAPIError(
+            "429 RESOURCE_EXHAUSTED generate_content_free_tier_requests limit: 0"
+        )
+
+    stub.generate_images = zero_quota  # type: ignore[method-assign]
+    enhancer = PromptEnhancerModule(db, stub, explorer)  # type: ignore[arg-type]
+    generator = ImageGeneratorModule(db, stub, img_svc, explorer, enhancer)  # type: ignore[arg-type]
+    generator.pollinations.generate_images = lambda **kwargs: {
+        "images": [_sample_png()],
+        "warnings": [],
+        "model": "pollinations-classic",
+    }
+
+    result = generator.generate(
+        prompt="A glowing blue lotus",
+        image_model="gemini-nano-banana-2.1",
+    )
+
+    assert result["model"] == "pollinations-classic"
+    assert len(result["records"]) == 1
+    assert result["records"][0]["model_name"] == "pollinations-classic"
+    assert any("zero available image quota" in item.lower() for item in result["warnings"])
